@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,34 +15,37 @@ typedef struct {
 Tool tools[MAX_TOOLS];
 int count = 0;
 
-// Function declarations
-void loadInventory();
-void saveInventory();
-void addTool();
-void displayTools();
-void searchTool();
-void updateQuantity();
-void issueTool();
-void returnTool();
-void deleteTool();
+/* ---------- Input helpers (safe for Dev-C++ console) ---------- */
 
-int findTool(int id);
+// Reads a whole line and removes the trailing newline
+void readLine(char *buf, int size) {
+    if (fgets(buf, size, stdin) != NULL)
+        buf[strcspn(buf, "\n")] = '\0';
+    else
+        buf[0] = '\0';
+}
 
-// Load inventory from file
-void loadInventory() {
+// Reads a whole line and extracts an integer. Returns 1 on success, 0 on failure.
+int readInt(int *value) {
+    char buf[64];
+    if (fgets(buf, sizeof(buf), stdin) == NULL)
+        return 0;
+    return sscanf(buf, "%d", value) == 1;
+}
+
+/* ---------- File handling ---------- */
+
+void loadInventory(void) {
     FILE *fp = fopen(FILE_NAME, "rb");
-
     if (fp == NULL)
         return;
 
-    count = fread(tools, sizeof(Tool), MAX_TOOLS, fp);
+    count = (int)fread(tools, sizeof(Tool), MAX_TOOLS, fp);
     fclose(fp);
 }
 
-// Save inventory to file
-void saveInventory() {
+void saveInventory(void) {
     FILE *fp = fopen(FILE_NAME, "wb");
-
     if (fp == NULL) {
         printf("Error saving inventory!\n");
         return;
@@ -53,7 +55,8 @@ void saveInventory() {
     fclose(fp);
 }
 
-// Find tool using ID
+/* ---------- Helpers ---------- */
+
 int findTool(int id) {
     for (int i = 0; i < count; i++) {
         if (tools[i].id == id)
@@ -62,8 +65,9 @@ int findTool(int id) {
     return -1;
 }
 
-// Add a new tool
-void addTool() {
+/* ---------- Features ---------- */
+
+void addTool(void) {
     if (count >= MAX_TOOLS) {
         printf("Storage capacity reached!\n");
         return;
@@ -72,7 +76,10 @@ void addTool() {
     Tool newTool;
 
     printf("\nEnter Tool ID: ");
-    scanf("%d", &newTool.id);
+    if (!readInt(&newTool.id)) {
+        printf("Invalid ID!\n");
+        return;
+    }
 
     if (findTool(newTool.id) != -1) {
         printf("Tool ID already exists!\n");
@@ -80,15 +87,17 @@ void addTool() {
     }
 
     printf("Enter Tool Name: ");
-    scanf(" %49[^\n]", newTool.name);
+    readLine(newTool.name, sizeof(newTool.name));
+    if (newTool.name[0] == '\0') {
+        printf("Name cannot be empty!\n");
+        return;
+    }
 
     printf("Enter Category: ");
-    scanf(" %29[^\n]", newTool.category);
+    readLine(newTool.category, sizeof(newTool.category));
 
     printf("Enter Quantity: ");
-    scanf("%d", &newTool.quantity);
-
-    if (newTool.quantity < 0) {
+    if (!readInt(&newTool.quantity) || newTool.quantity < 0) {
         printf("Invalid quantity!\n");
         return;
     }
@@ -99,17 +108,14 @@ void addTool() {
     printf("\nTool added successfully!\n");
 }
 
-// Display all tools
-void displayTools() {
+void displayTools(void) {
     if (count == 0) {
         printf("\nInventory is empty!\n");
         return;
     }
 
     printf("\n========== FARM INVENTORY ==========\n");
-
-    printf("%-8s %-25s %-20s %-10s\n",
-           "ID", "Tool Name", "Category", "Quantity");
+    printf("%-8s %-25s %-20s %-10s\n", "ID", "Tool Name", "Category", "Quantity");
 
     for (int i = 0; i < count; i++) {
         printf("%-8d %-25s %-20s %-10d\n",
@@ -120,15 +126,16 @@ void displayTools() {
     }
 }
 
-// Search for a tool
-void searchTool() {
+void searchTool(void) {
     int id;
 
     printf("\nEnter Tool ID to search: ");
-    scanf("%d", &id);
+    if (!readInt(&id)) {
+        printf("Invalid ID!\n");
+        return;
+    }
 
     int index = findTool(id);
-
     if (index == -1) {
         printf("Tool not found!\n");
         return;
@@ -141,24 +148,23 @@ void searchTool() {
     printf("Quantity: %d\n", tools[index].quantity);
 }
 
-// Update quantity
-void updateQuantity() {
+void updateQuantity(void) {
     int id, quantity;
 
     printf("\nEnter Tool ID: ");
-    scanf("%d", &id);
+    if (!readInt(&id)) {
+        printf("Invalid ID!\n");
+        return;
+    }
 
     int index = findTool(id);
-
     if (index == -1) {
         printf("Tool not found!\n");
         return;
     }
 
     printf("Enter new quantity: ");
-    scanf("%d", &quantity);
-
-    if (quantity < 0) {
+    if (!readInt(&quantity) || quantity < 0) {
         printf("Invalid quantity!\n");
         return;
     }
@@ -169,24 +175,23 @@ void updateQuantity() {
     printf("Quantity updated successfully!\n");
 }
 
-// Issue tools from storage
-void issueTool() {
+void issueTool(void) {
     int id, quantity;
 
     printf("\nEnter Tool ID: ");
-    scanf("%d", &id);
+    if (!readInt(&id)) {
+        printf("Invalid ID!\n");
+        return;
+    }
 
     int index = findTool(id);
-
     if (index == -1) {
         printf("Tool not found!\n");
         return;
     }
 
     printf("Enter quantity to issue: ");
-    scanf("%d", &quantity);
-
-    if (quantity <= 0 || quantity > tools[index].quantity) {
+    if (!readInt(&quantity) || quantity <= 0 || quantity > tools[index].quantity) {
         printf("Insufficient stock or invalid quantity!\n");
         return;
     }
@@ -198,24 +203,23 @@ void issueTool() {
     printf("Remaining stock: %d\n", tools[index].quantity);
 }
 
-// Return tools to storage
-void returnTool() {
+void returnTool(void) {
     int id, quantity;
 
     printf("\nEnter Tool ID: ");
-    scanf("%d", &id);
+    if (!readInt(&id)) {
+        printf("Invalid ID!\n");
+        return;
+    }
 
     int index = findTool(id);
-
     if (index == -1) {
         printf("Tool not found!\n");
         return;
     }
 
     printf("Enter quantity to return: ");
-    scanf("%d", &quantity);
-
-    if (quantity <= 0) {
+    if (!readInt(&quantity) || quantity <= 0) {
         printf("Invalid quantity!\n");
         return;
     }
@@ -226,15 +230,16 @@ void returnTool() {
     printf("Tools returned successfully!\n");
 }
 
-// Delete a tool
-void deleteTool() {
+void deleteTool(void) {
     int id;
 
     printf("\nEnter Tool ID to delete: ");
-    scanf("%d", &id);
+    if (!readInt(&id)) {
+        printf("Invalid ID!\n");
+        return;
+    }
 
     int index = findTool(id);
-
     if (index == -1) {
         printf("Tool not found!\n");
         return;
@@ -250,9 +255,10 @@ void deleteTool() {
     printf("Tool deleted successfully!\n");
 }
 
-// Main function
-int main() {
-    int choice;
+/* ---------- Main ---------- */
+
+int main(void) {
+    int choice = -1;
 
     loadInventory();
 
@@ -260,7 +266,6 @@ int main() {
         printf("\n====================================\n");
         printf("       FARMSTORE MANAGEMENT\n");
         printf("====================================\n");
-
         printf("1. Add New Tool\n");
         printf("2. Display All Tools\n");
         printf("3. Search Tool\n");
@@ -269,46 +274,27 @@ int main() {
         printf("6. Return Tool\n");
         printf("7. Delete Tool\n");
         printf("0. Exit\n");
-
         printf("------------------------------------\n");
         printf("Enter your choice: ");
-        scanf("%d", &choice);
+
+        if (!readInt(&choice)) {
+            if (feof(stdin))      /* input closed: leave the loop */
+                break;
+            printf("\nInvalid choice! Try again.\n");
+            choice = -1;
+            continue;
+        }
 
         switch (choice) {
-            case 1:
-                addTool();
-                break;
-
-            case 2:
-                displayTools();
-                break;
-
-            case 3:
-                searchTool();
-                break;
-
-            case 4:
-                updateQuantity();
-                break;
-
-            case 5:
-                issueTool();
-                break;
-
-            case 6:
-                returnTool();
-                break;
-
-            case 7:
-                deleteTool();
-                break;
-
-            case 0:
-                printf("\nExiting FarmStore...\n");
-                break;
-
-            default:
-                printf("\nInvalid choice! Try again.\n");
+            case 1: addTool(); break;
+            case 2: displayTools(); break;
+            case 3: searchTool(); break;
+            case 4: updateQuantity(); break;
+            case 5: issueTool(); break;
+            case 6: returnTool(); break;
+            case 7: deleteTool(); break;
+            case 0: printf("\nExiting FarmStore...\n"); break;
+            default: printf("\nInvalid choice! Try again.\n");
         }
 
     } while (choice != 0);
